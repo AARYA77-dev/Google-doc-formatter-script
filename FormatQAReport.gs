@@ -161,7 +161,7 @@ function applyFormatting(opts) {
   if (opts.dividers) step('separator lines', function () { addIssueDividers_(body); });
   step('screenshot tables',   function () { styleScreenshotTables_(body); });
   step('title banner',        function () { buildBanner_(body, issueCount); });
-  if (opts.makeOutline) step('document outline', function () { createIssueOutline_(body, glyphName); });
+  if (opts.makeOutline) step('document outline', function () { createIssueOutline_(body); });
   step('links',               function () { linkifyUrls_(body); });
   step('header + footer',     function () { addHeaderFooter_(doc); });
 
@@ -1296,38 +1296,7 @@ function stripTrailingBreaks_(p) {
 }
 
 /* ---------- numbered issues ---------- */
-function outlineMarkerForIssue_(number, listType) {
-  if (listType === 'BULLET') return '• ';
-  if (listType === 'HOLLOW_BULLET') return '○ ';
-  if (listType === 'SQUARE_BULLET') return '■ ';
-  if (listType === 'LATIN_UPPER' || listType === 'LATIN_LOWER') {
-    var letter = '';
-    var value = number;
-    while (value > 0) {
-      value--;
-      letter = String.fromCharCode(65 + value % 26) + letter;
-      value = Math.floor(value / 26);
-    }
-    return (listType === 'LATIN_LOWER' ? letter.toLowerCase() : letter) + '. ';
-  }
-  if (listType === 'ROMAN_UPPER' || listType === 'ROMAN_LOWER') {
-    var romanValues = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
-    var romanSymbols = ['M', 'CM', 'D', 'CD', 'C', 'XC', 'L', 'XL', 'X', 'IX', 'V', 'IV', 'I'];
-    var roman = '';
-    var remaining = number;
-    for (var i = 0; i < romanValues.length; i++) {
-      while (remaining >= romanValues[i]) {
-        roman += romanSymbols[i];
-        remaining -= romanValues[i];
-      }
-    }
-    if (listType === 'ROMAN_LOWER') roman = roman.toLowerCase();
-    return roman + '. ';
-  }
-  return number + '. ';
-}
-
-function createIssueOutline_(body, listType) {
+function createIssueOutline_(body) {
   if (body.getNumChildren() &&
       body.getChild(0).getType() === DocumentApp.ElementType.TABLE &&
       isBanner_(body.getChild(0).asTable())) {
@@ -1349,10 +1318,6 @@ function createIssueOutline_(body, listType) {
     if (!isDocumentIssueHeading_(element)) continue;
     var isListItem = element.getType() === DocumentApp.ElementType.LIST_ITEM;
     var item = isListItem ? element.asListItem() : element.asParagraph();
-    var text = item.editAsText();
-    if (!hasIssueOutlineMarker_(text.getText())) {
-      text.insertText(0, outlineMarkerForIssue_(issueCount + 1, listType));
-    }
     item.setHeading(DocumentApp.ParagraphHeading.HEADING2);
     if (isListItem) item.setGlyphType(CFG.GLYPH || DocumentApp.GlyphType.NUMBER);
     item.setIndentStart(24).setIndentFirstLine(12);
@@ -1389,23 +1354,22 @@ function applyIssueOutlineStyles_(docId) {
   var tabId = mainTab && mainTab.tabProperties && mainTab.tabProperties.tabId;
   var headingGroups = [];
   content.forEach(function (item) {
-    if (!item.paragraph ||
-        !hasIssueOutlineMarker_(getIssueParagraphText_(item.paragraph))) return;
+    if (!item.paragraph) return;
     var isListItem = !!item.paragraph.bullet;
+    if (!isListItem &&
+        !hasIssueOutlineMarker_(getIssueParagraphText_(item.paragraph))) return;
     var style = item.paragraph.paragraphStyle || {};
     if (!isListItem && style.namedStyleType !== 'HEADING_2') return;
 
     var range = { startIndex: item.startIndex, endIndex: item.endIndex };
     if (tabId) range.tabId = tabId;
-    var requests = [];
-    if (isListItem) requests.push({ deleteParagraphBullets: { range: range } });
-    requests.push({
+    var requests = [{
       updateParagraphStyle: {
         range: range,
         paragraphStyle: { namedStyleType: 'HEADING_2' },
         fields: 'namedStyleType'
       }
-    });
+    }];
     headingGroups.push({ startIndex: item.startIndex, requests: requests });
   });
   headingGroups.sort(function (a, b) {

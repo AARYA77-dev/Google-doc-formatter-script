@@ -61,7 +61,7 @@ The filter never deletes or edits original issue content. Temporary Drive copies
 
 ### Outline navigation
 
-When enabled, the report title appears as a top-level outline item and each issue appears beneath it with its selected list-style marker (for example, `1.`). Status dropdowns are kept in normal-text paragraphs and are not included in the outline. Use **View → Show outline** in Google Docs to open the navigation sidebar and select an issue. The issue marker is written into the heading text and its list bullet is removed to prevent duplicate numbering. Existing issue content and formatting are retained; the report stays in one main document tab and no per-issue tabs are created. Existing tabs from an earlier script version are left untouched.
+When enabled, the report title appears as a top-level outline item and each issue appears beneath it. Status dropdowns are kept in normal-text paragraphs and are not included in the outline. Use **View → Show outline** in Google Docs to open the navigation sidebar and select an issue. Issue headings retain their native list formatting, so numbering updates automatically when list items are removed or reordered. Existing issue content and formatting are retained; the report stays in one main document tab and no per-issue tabs are created. Existing tabs from an earlier script version are left untouched.
 
 ## Configuration
 
